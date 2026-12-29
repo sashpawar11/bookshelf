@@ -1,11 +1,27 @@
-# Bookshelf
+<h1 align="center">
+  <img src="assets/bookshelf.svg" width="64" alt=""><br>
+  Bookshelf
+</h1>
 
-A fast, lightweight desktop library and reader for PDF ebooks, written in Rust with
+<p align="center">
+  A lightweight desktop library and reader for PDF ebooks.<br>
+  Browse your books by cover, annotate pages, and pick up where you left off.
+</p>
+
+<p align="center">
+  <a href="#features">Features</a> ·
+  <a href="#build--run">Build &amp; run</a> ·
+  <a href="#keyboard-shortcuts">Keyboard shortcuts</a>
+</p>
+
+![Bookshelf library with folder filters, three books in progress, and a shelf of PDF covers](assets/library.png)
+
+## Features
+
+Bookshelf is built in Rust with
 [GPUI](https://gpui.rs) (Zed's GPU-accelerated UI framework), the
 [gpui-kit](https://github.com/longbridge/gpui-kit) component library, and Google's
 PDFium rendering engine.
-
-## Features
 
 - **Library**: point it at one or more folders (subfolders included). Covers are shown
   on a bookshelf with progress, and there's a "Continue reading" row, search, sorting,
