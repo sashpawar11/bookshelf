@@ -5,7 +5,7 @@
 
 <p align="center">
   A lightweight desktop library and reader for PDF ebooks.<br>
-  Browse your books by cover, annotate pages, and pick up where you left off.
+  Browse your books by cover, annotate pages, and return to your saved place.
 </p>
 
 <p align="center">
@@ -23,64 +23,77 @@ Bookshelf is built in Rust with
 [gpui-kit](https://github.com/longbridge/gpui-kit) component library, and Google's
 PDFium rendering engine.
 
-- **Library**: point it at one or more folders (subfolders included). Covers are shown
-  on a bookshelf with progress, and there's a "Continue reading" row, search, sorting,
-  and filters (Reading / Not started / Finished / per folder). You can drag folders onto
-  the window to add them.
-- **Reader**: virtualised continuous scrolling, crisp HiDPI rendering, zoom (auto, fit
-  width, fit page, custom, Ctrl+scroll), and paper / sepia / night page tones.
-- **Annotations**: select text to highlight it in 5 colours, add notes to highlights, pin
-  sticky notes anywhere on a page, and copy text. Annotations are stored separately, so
-  your PDF files are never modified.
-- **Find in book** (Ctrl+F): searches every page, starting from where you are. Matches
-  are highlighted on the page with an "N of M" counter; Enter / Shift+Enter step through
-  them. Case-insensitive, and it matches across line breaks, hyphenation and ligatures.
-- **Bookmarks**, a **table of contents** sidebar and a **notes** sidebar.
-- **Clickable links**: internal links (contents, citations, footnotes) jump to their
-  target, and a "Back to page N" button (Alt+←) returns you. Web links and plain-text
-  URLs open in your browser (http, https and mailto only).
-- **Progress you control**: click **Save progress** in the reader's top bar (or press
-  Ctrl+S) to record the page on screen as your progress and resume point. Skimming
-  ahead never changes it. Right-click a book in the library to reset its progress or
-  mark it finished. Progress is keyed by file content, so it survives renaming or
-  moving files.
+- **Library.** Add a folder to scan it and its subfolders for PDFs. Dropping a
+  single file onto the library adds its **entire parent folder**. Duplicate copies
+  appear once. Search by title, author, or filename, sort by Recent, Title, or
+  Added, and filter by folder or reading status.
+- **Reading progress.** Click **Save progress** or press **Ctrl+S** to save your
+  position within a page. Skim ahead and press **Ctrl+J** to return. Scrolling
+  alone leaves your saved position unchanged. **Continue reading** shows up to
+  three books in progress. Right-click a book to reset progress, mark it as
+  finished, or show it in your file manager.
+- **Reader.** Scroll continuously or click the bottom progress bar to jump through
+  a book. Click the zoom percentage to cycle through auto, fit width, and fit page.
+  Use Ctrl+scroll for custom zoom. Choose paper, sepia, or night for the page
+  independently of the app’s light or dark theme.
+- **Annotations.** Copy text, highlight it in five colours, add notes to highlights,
+  or pin a sticky note anywhere on a page. Bookshelf stores annotations separately
+  and leaves your PDFs unchanged.
+- **Find in book.** Ctrl+F searches from the current page and wraps around. Search
+  ignores case and handles line breaks, hyphenated words, and common ligatures.
+  Search and text selection require a PDF text layer.
+- **Navigation.** Open the sidebar for contents, bookmarks, and notes. Follow an
+  internal PDF link and press **Alt+←** to return. Bookshelf also detects plain-text
+  web addresses and opens HTTP, HTTPS, and mailto links in your default apps.
 
 ## Build & run
 
+Use a Rust toolchain with Cargo and Rust 2024 support. The PDFium download
+script requires `curl` and `tar` and supports Linux and macOS on x86-64 and ARM64.
+
 ```sh
-./scripts/fetch-pdfium.sh   # downloads libpdfium.so into ./vendor (one time)
+./scripts/fetch-pdfium.sh   # downloads PDFium into vendor/pdfium/lib
 cargo run --release
 ```
 
-To install it for your user (binary, PDFium, desktop entry and icon):
+To use an existing PDFium build, set `BOOKSHELF_PDFIUM` to the full path of
+the shared library. The project targets PDFium 8125.
+
+### Install on Linux
 
 ```sh
 ./scripts/install.sh
 ```
 
-On Linux no `-dev` packages are needed: `build.rs` links against the runtime
-xcb / xkbcommon libraries, and fontconfig is loaded with `dlopen`.
+The installer fetches PDFium if missing, builds the release binary, and installs
+it in `~/.local/bin` along with a per-user PDFium library, desktop entry, and icon.
+On Linux, `build.rs` looks for the runtime libraries for XCB, xkbcommon, and
+xkbcommon-x11 when linker symlinks are missing. Fontconfig loads at runtime.
 
 ## Keyboard shortcuts
 
-| Library | |
+Press **Ctrl+Q** to quit from either view.
+
+| Library | Action |
 |---|---|
 | Ctrl+O | Add folder |
 | Ctrl+F | Search |
 | Ctrl+R | Rescan folders |
 
-| Reader | |
+| Reader | Action |
 |---|---|
 | ↓ ↑ / j k | Scroll |
 | Space / PgDn, Shift+Space / PgUp | Scroll by a screen |
 | → ← / n p | Next / previous page |
 | Home / End | First / last page |
-| Ctrl+S | Save progress (this page) |
-| Ctrl+J | Jump to saved progress page |
+| Ctrl+S | Save the current reading position |
+| Ctrl+J | Return to the saved position |
 | Ctrl+F | Find in book |
 | Enter / F3, Shift+Enter / Shift+F3 | Next / previous match |
 | Ctrl+G | Go to page |
-| Ctrl+= / Ctrl+- / Ctrl+0 | Zoom in / out / auto |
+| Ctrl+= or Ctrl++ | Zoom in |
+| Ctrl+- | Zoom out |
+| Ctrl+0 | Reset to auto zoom |
 | B (or Ctrl+D) | Toggle bookmark |
 | H | Highlight selection (or toggle highlighter tool) |
 | Ctrl+C | Copy selection |
@@ -95,18 +108,29 @@ Double-click selects a word. Shift+scroll pans horizontally when zoomed in.
 
 ## Where data lives
 
-- `~/.local/share/bookshelf/library.json`: folders and catalog
-- `~/.local/share/bookshelf/books/<id>.json`: per-book progress, bookmarks, annotations
-- `~/.cache/bookshelf/thumbs/`: cover thumbnails
+On Linux, the default data directory is `~/.local/share/bookshelf/`. Set
+`XDG_DATA_HOME` to change the parent directory.
+
+| File | Contents |
+|---|---|
+| `library.json` | Watched folders, catalog, and progress summaries |
+| `settings.json` | Light or dark theme preference |
+| `books/<id>.json` | Reading position, custom zoom, page tone, bookmarks, and annotations |
+
+Bookshelf identifies books by file content, so renaming a PDF or moving it
+between watched folders preserves its reading state. Cover thumbnails live in
+`~/.cache/bookshelf/thumbs/` or `$XDG_CACHE_HOME/bookshelf/thumbs/` when set.
 
 ## Architecture
 
 - `src/engine.rs`: a single worker thread that owns PDFium, with a priority queue
-  (visible pages → prefetch → text → thumbnails). Jobs whose requester has gone away
+  (visible pages → prefetch → text → search → thumbnails). Jobs whose requester has gone away
   (for example a page that scrolled off screen) are dropped. Pages render straight into
   BGRA, GPUI's native format, so no pixel conversion is needed.
 - `src/ui/reader.rs`: the reader view. Uses GPUI's virtualised `list`, keeps only nearby
   pages in GPU memory and prefetches the next pages.
 - `src/ui/home.rs`: the library view with virtualised shelf rows.
 - `src/library.rs` / `src/store.rs`: catalog, folder scanning, persistence.
+- `src/ui/textsel.rs` handles text selection and search matching.
+- `examples/bench_render.rs` times PDF rendering.
 - `examples/make_sample_pdf.rs`: generates a long PDF for performance testing.
