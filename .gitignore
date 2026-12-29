@@ -1,0 +1,16 @@
+# Cargo builds and downloaded PDFium runtime
+/target/
+/vendor/
+
+# Default output of the make_sample_pdf example
+/sample.pdf
+
+# Local configuration and editor files
+/.aws
+.env
+.env.*
+!.env.example
+.idea/
+.vscode/
+*.rs.bk
+.DS_Store

@@ -1,0 +1,29 @@
+[package]
+name = "bookshelf"
+version = "0.1.0"
+edition = "2024"
+description = "A fast, lightweight PDF ebook library and reader built with GPUI"
+license = "MIT"
+
+[dependencies]
+gpui-kit = "0.10.0"
+# PDFium is loaded at runtime (see scripts/fetch-pdfium.sh), so no C toolchain is needed.
+pdfium-render = { version = "0.9.6", default-features = false, features = ["pdfium_8125"] }
+# Same major as GPUI's own `image` dependency so `image::Frame` is the type GPUI expects.
+image = { version = "0.25", default-features = false, features = ["jpeg"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+futures = "0.3"
+dirs = "6"
+anyhow = "1"
+
+[profile.release]
+opt-level = 3
+lto = "thin"
+codegen-units = 4
+strip = true
+panic = "abort"
+
+# Keep debug builds usable: optimize dependencies (PDF + GPU code) even in dev.
+[profile.dev.package."*"]
+opt-level = 2

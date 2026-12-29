@@ -1,0 +1,3 @@
+[env]
+# Load fontconfig at runtime via dlopen so no -dev package is needed to build.
+RUST_FONTCONFIG_DLOPEN = "1"
