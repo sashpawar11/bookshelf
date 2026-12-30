@@ -14,3 +14,6 @@
 .vscode/
 *.rs.bk
 .DS_Store
+
+# Packaged release archives
+/dist/

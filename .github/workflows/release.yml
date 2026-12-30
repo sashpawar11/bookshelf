@@ -1,0 +1,78 @@
+name: Release Bookshelf
+on:
+  push:
+    tags: ['v*.*.*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-24.04
+            platform: linux
+          - os: windows-2022
+            platform: win
+    runs-on: ${{ matrix.os }}
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Verify release version
+        if: startsWith(github.ref, 'refs/tags/')
+        run: |
+          version=$(python -c 'import tomllib; print(tomllib.load(open("Cargo.toml","rb"))["package"]["version"])')
+          test "$GITHUB_REF_NAME" = "v$version"
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libxcb1-dev libxkbcommon-dev libxkbcommon-x11-dev \
+            libfontconfig1-dev libwayland-dev libx11-xcb-dev libvulkan-dev libasound2-dev
+      - run: rustup default stable
+      - run: cargo build --locked --release --bin bookshelf --examples
+      - run: cargo test --locked --release --bin bookshelf
+      - name: Bundle PDFium and test rendering
+        env:
+          PLATFORM: ${{ matrix.platform }}
+        run: |
+          curl -fLsS --retry 3 "https://github.com/bblanchon/pdfium-binaries/releases/download/chromium%2F8125/pdfium-$PLATFORM-x64.tgz" -o pdfium.tgz
+          mkdir pdfium
+          tar -xzf pdfium.tgz -C pdfium
+          bash scripts/package-release.sh "$PLATFORM"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: bookshelf-${{ matrix.platform }}-x64
+          path: dist/*
+          if-no-files-found: error
+
+  publish:
+    needs: build
+    if: github.event_name == 'push' && startsWith(github.ref, 'refs/tags/')
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish both archives
+        working-directory: dist
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          sha256sum bookshelf-linux-x64.tar.gz bookshelf-windows-x64.zip > SHA256SUMS
+          gh release create "$GITHUB_REF_NAME" --repo "$GITHUB_REPOSITORY" --verify-tag \
+            --title "Bookshelf $GITHUB_REF_NAME" --generate-notes \
+            bookshelf-linux-x64.tar.gz bookshelf-windows-x64.zip SHA256SUMS

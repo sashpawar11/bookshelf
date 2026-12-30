@@ -46,6 +46,13 @@ PDFium rendering engine.
   internal PDF link and press **Alt+←** to return. Bookshelf also detects plain-text
   web addresses and opens HTTP, HTTPS, and mailto links in your default apps.
 
+## Release downloads
+
+Download the x64 archive for your platform from [GitHub Releases](https://github.com/sashpawar11/bookshelf/releases)
+and extract the entire folder. On Windows, run `bookshelf.exe` with `pdfium.dll`
+beside it. On Linux, run `./bookshelf` with `libpdfium.so` beside it.
+Linux releases are built on Ubuntu 24.04.
+
 ## Build & run
 
 Use a Rust toolchain with Cargo and Rust 2024 support. The PDFium download

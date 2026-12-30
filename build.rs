@@ -2,8 +2,13 @@
 //! unversioned `libfoo.so` symlink in the `-dev` package, so when it is missing we
 //! create a symlink to the runtime library (`libfoo.so.N`) inside OUT_DIR and add
 //! that directory to the linker search path. No headers are required.
+#[cfg(unix)]
 use std::path::{Path, PathBuf};
 
+#[cfg(not(unix))]
+fn main() {}
+
+#[cfg(unix)]
 fn main() {
     println!("cargo:rerun-if-changed=build.rs");
     if std::env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("linux") {
@@ -39,6 +44,7 @@ fn main() {
     }
 }
 
+#[cfg(unix)]
 fn find_versioned(dir: &Path, plain: &str) -> Option<PathBuf> {
     let prefix = format!("{plain}.");
     let mut best: Option<PathBuf> = None;
